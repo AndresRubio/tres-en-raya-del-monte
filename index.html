@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tres en Raya del Monte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: cuaderno de campo — cabecera, controles de modo, marcador, tablero cuadrado centrado */
+:root{
+  --bg:#eef0e6; --paper:#fbfcf6; --ink:#223026; --muted:#5d6b5f;
+  --moss:#3f6b46; --moss-soft:#d7e3d2; --ochre:#b8791c; --ochre-soft:#f3e3c4; --line:#c9d1c2;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a16; --paper:#1d251f; --ink:#e6ece2; --muted:#9fae9f;
+  --moss:#7fb287; --moss-soft:#263a2b; --ochre:#e0a94a; --ochre-soft:#3a2f1c; --line:#2f3b32; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a16; --paper:#1d251f; --ink:#e6ece2; --muted:#9fae9f;
+  --moss:#7fb287; --moss-soft:#263a2b; --ochre:#e0a94a; --ochre-soft:#3a2f1c; --line:#2f3b32; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding-block:24px 40px;
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,6vw,2.4rem);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+.controls{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row > span{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);min-width:76px}
+.seg{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:.9rem;border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--moss);color:var(--paper);font-weight:700}
+.row[hidden]{display:none}
+.score{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);padding-block:10px;text-align:center}
+.score div{display:flex;flex-direction:column;align-items:center}
+.score span{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.score b{font-family:var(--display);font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.score .x b{color:var(--moss)} .score .o b{color:var(--ochre)}
+.status{font-family:var(--display);font-weight:600;font-size:1.25rem;text-align:center;margin:0;min-height:1.6em}
+.board{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:360px;aspect-ratio:1;margin:0 auto;
+  background:var(--line);padding:8px;border-radius:14px}
+.cell{border:0;border-radius:8px;background:var(--paper);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font:inherit;color:inherit}
+.cell:disabled{cursor:default}
+.cell:not(:disabled):hover{background:var(--moss-soft)}
+.cell svg{width:62%;height:62%;overflow:visible}
+.cell .mx{stroke:var(--moss)} .cell .mo{stroke:var(--ochre)}
+.cell svg *{fill:none;stroke-width:12;stroke-linecap:round;stroke-dasharray:200;stroke-dashoffset:200;animation:draw .35s ease-out forwards}
+.cell svg line:nth-child(2){animation-delay:.12s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.cell.win{background:var(--moss-soft)}
+.cell.win.o{background:var(--ochre-soft)}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;font-size:.9rem;border:1px solid var(--moss);color:var(--moss);background:transparent;padding:8px 16px;border-radius:8px;cursor:pointer}
+.btn:hover{background:var(--moss-soft)}
+.btn.solid{background:var(--moss);color:var(--paper)}
+button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.hint{color:var(--muted);font-size:.85rem;margin:0;text-align:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion: reduce){.cell svg *{animation:none;stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div>
+    <h1>Tres en Raya del Monte</h1>
+    <p class="sub">Pon tres fichas seguidas en línea, columna o diagonal.</p>
+  </div>
+
+  <div class="controls">
+    <div class="row"><span>Rival</span>
+      <div class="seg" role="group" aria-label="Rival">
+        <button id="mCpu" data-mode="cpu" aria-pressed="true">Contra Claude</button>
+        <button id="mDuo" data-mode="duo" aria-pressed="false">Dos jugadores</button>
+      </div>
+    </div>
+    <div class="row" id="levelRow"><span>Nivel</span>
+      <div class="seg" role="group" aria-label="Nivel">
+        <button id="dEasy" data-lv="easy" aria-pressed="false">Fácil</button>
+        <button id="dMid" data-lv="mid" aria-pressed="true">Normal</button>
+        <button id="dHard" data-lv="hard" aria-pressed="false">Imbatible</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="score">
+    <div class="x"><span id="lblX">Tú (✕)</span><b id="sX">0</b></div>
+    <div><span>Empates</span><b id="sD">0</b></div>
+    <div class="o"><span id="lblO">Claude (◯)</span><b id="sO">0</b></div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite">Te toca: ✕</p>
+
+  <div class="board" id="board" role="grid" aria-label="Tablero"></div>
+
+  <div class="actions">
+    <button class="btn solid" id="next">Otra partida</button>
+    <button class="btn" id="reset">Poner marcador a cero</button>
+  </div>
+  <p class="hint">Quien empieza se alterna en cada partida.</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const SVG={X:'<svg viewBox="0 0 100 100" class="mx" aria-hidden="true"><line x1="15" y1="15" x2="85" y2="85"/><line x1="85" y1="15" x2="15" y2="85"/></svg>',
+           O:'<svg viewBox="0 0 100 100" class="mo" aria-hidden="true"><circle cx="50" cy="50" r="36"/></svg>'};
+let mode="cpu", level="mid", board, turn, over, starter="X", score={X:0,O:0,D:0}, busy=false;
+
+function winner(b){for(const l of LINES){const[a,c,d]=l;if(b[a]&&b[a]===b[c]&&b[a]===b[d])return{p:b[a],line:l}}
+  return b.every(Boolean)?{p:"D"}:null}
+function minimax(b,p){
+  const w=winner(b);if(w){return w.p==="O"?{s:10}:w.p==="X"?{s:-10}:{s:0}}
+  let best=null;
+  for(let i=0;i<9;i++){if(b[i])continue;b[i]=p;const r=minimax(b,p==="O"?"X":"O");b[i]=null;
+    const s=r.s+(r.s>0?-1:r.s<0?1:0);
+    if(!best||(p==="O"?s>best.s:s<best.s))best={s,i}}
+  return best}
+function cpuMove(){
+  const free=board.map((v,i)=>v?null:i).filter(v=>v!==null);
+  const rand=()=>free[Math.floor(Math.random()*free.length)];
+  if(level==="easy")return Math.random()<.8?rand():minimax(board.slice(),"O").i;
+  if(level==="mid")return Math.random()<.4?rand():minimax(board.slice(),"O").i;
+  return minimax(board.slice(),"O").i}
+
+function names(){return mode==="cpu"?{X:"Tú",O:"Claude"}:{X:"Jugador ✕",O:"Jugador ◯"}}
+function label(){const n=names();$("lblX").textContent=mode==="cpu"?"Tú (✕)":"Jugador ✕";$("lblO").textContent=mode==="cpu"?"Claude (◯)":"Jugador ◯"}
+function setStatus(){
+  if(over)return;
+  if(mode==="cpu")$("status").textContent=turn==="X"?"Te toca: ✕":"Claude está pensando…";
+  else $("status").textContent="Turno de "+(turn==="X"?"✕":"◯")}
+function render(){
+  const el=$("board");el.innerHTML="";
+  board.forEach((v,i)=>{const b=document.createElement("button");b.className="cell";b.id="cell"+i;
+    b.setAttribute("role","gridcell");
+    b.setAttribute("aria-label","Casilla "+(i+1)+(v?": "+(v==="X"?"equis":"círculo"):", vacía"));
+    if(v)b.innerHTML=SVG[v];
+    b.disabled=!!v||over||busy||(mode==="cpu"&&turn==="O");
+    b.addEventListener("click",()=>play(i));el.appendChild(b)})}
+function play(i){
+  if(board[i]||over)return;
+  board[i]=turn;
+  const w=winner(board);
+  if(w){finish(w);return}
+  turn=turn==="X"?"O":"X";setStatus();render();
+  if(mode==="cpu"&&turn==="O")cpuTurn()}
+function cpuTurn(){busy=true;render();
+  setTimeout(()=>{busy=false;play(cpuMove())},450)}
+function finish(w){
+  over=true;render();
+  if(w.p==="D"){score.D++;$("status").textContent="Empate. Nadie gana esta vez."}
+  else{score[w.p]++;w.line.forEach(i=>{const c=$("cell"+i);c.classList.add("win");if(w.p==="O")c.classList.add("o")});
+    const n=names();
+    $("status").textContent=mode==="cpu"?(w.p==="X"?"¡Has ganado!":"Gana Claude."):"¡Gana "+n[w.p]+"!"}
+  $("sX").textContent=score.X;$("sO").textContent=score.O;$("sD").textContent=score.D}
+function newGame(){
+  board=Array(9).fill(null);over=false;busy=false;turn=starter;starter=starter==="X"?"O":"X";
+  label();setStatus();render();
+  if(mode==="cpu"&&turn==="O")cpuTurn()}
+function resetScore(){score={X:0,O:0,D:0};$("sX").textContent=0;$("sO").textContent=0;$("sD").textContent=0;starter="X";newGame()}
+
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("[data-mode]").forEach(x=>x.setAttribute("aria-pressed","false"));
+  b.setAttribute("aria-pressed","true");mode=b.dataset.mode;$("levelRow").hidden=mode!=="cpu";resetScore()}));
+document.querySelectorAll("[data-lv]").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("[data-lv]").forEach(x=>x.setAttribute("aria-pressed","false"));
+  b.setAttribute("aria-pressed","true");level=b.dataset.lv;resetScore()}));
+$("next").addEventListener("click",newGame);
+$("reset").addEventListener("click",resetScore);
+newGame();
+</script>
+
+</body>
+</html>
