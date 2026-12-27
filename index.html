@@ -109,7 +109,7 @@ const $=id=>document.getElementById(id);
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const SVG={X:'<svg viewBox="0 0 100 100" class="mx" aria-hidden="true"><line x1="15" y1="15" x2="85" y2="85"/><line x1="85" y1="15" x2="15" y2="85"/></svg>',
            O:'<svg viewBox="0 0 100 100" class="mo" aria-hidden="true"><circle cx="50" cy="50" r="36"/></svg>'};
-let mode="cpu", level="mid", board, turn, over, starter="X", score={X:0,O:0,D:0}, busy=false;
+let mode="cpu", level="mid", board, turn, over, starter="X", score={X:0,O:0,D:0}, busy=false, cpuTimer=null;
 
 function winner(b){for(const l of LINES){const[a,c,d]=l;if(b[a]&&b[a]===b[c]&&b[a]===b[d])return{p:b[a],line:l}}
   return b.every(Boolean)?{p:"D"}:null}
@@ -128,7 +128,7 @@ function cpuMove(){
   return minimax(board.slice(),"O").i}
 
 function names(){return mode==="cpu"?{X:"Tú",O:"Claude"}:{X:"Jugador ✕",O:"Jugador ◯"}}
-function label(){const n=names();$("lblX").textContent=mode==="cpu"?"Tú (✕)":"Jugador ✕";$("lblO").textContent=mode==="cpu"?"Claude (◯)":"Jugador ◯"}
+function label(){$("lblX").textContent=mode==="cpu"?"Tú (✕)":"Jugador ✕";$("lblO").textContent=mode==="cpu"?"Claude (◯)":"Jugador ◯"}
 function setStatus(){
   if(over)return;
   if(mode==="cpu")$("status").textContent=turn==="X"?"Te toca: ✕":"Claude está pensando…";
@@ -149,7 +149,7 @@ function play(i){
   turn=turn==="X"?"O":"X";setStatus();render();
   if(mode==="cpu"&&turn==="O")cpuTurn()}
 function cpuTurn(){busy=true;render();
-  setTimeout(()=>{busy=false;play(cpuMove())},450)}
+  cpuTimer=setTimeout(()=>{busy=false;play(cpuMove())},450)}
 function finish(w){
   over=true;render();
   if(w.p==="D"){score.D++;$("status").textContent="Empate. Nadie gana esta vez."}
@@ -158,6 +158,7 @@ function finish(w){
     $("status").textContent=mode==="cpu"?(w.p==="X"?"¡Has ganado!":"Gana Claude."):"¡Gana "+n[w.p]+"!"}
   $("sX").textContent=score.X;$("sO").textContent=score.O;$("sD").textContent=score.D}
 function newGame(){
+  clearTimeout(cpuTimer);
   board=Array(9).fill(null);over=false;busy=false;turn=starter;starter=starter==="X"?"O":"X";
   label();setStatus();render();
   if(mode==="cpu"&&turn==="O")cpuTurn()}
